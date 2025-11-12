@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart - BookStore</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body>
+    <!-- Header Navigation -->
+    <header class="site-header">
+        <div class="container">
+            <div class="header-content">
+                <div class="brand">
+                    <div class="brand-logo">BS</div>
+                    <span class="brand-name">BookStore</span>
+                </div>
+                <nav class="main-navigation">
+                    <a href="index.html" class="nav-item">Home</a>
+                    <a href="catalog.php" class="nav-item">Catalog</a>
+                    <a href="info.html" class="nav-item">About</a>
+                    <a href="login.html" class="nav-item">Login</a>
+                    <a href="cart.html" class="cart-indicator active">
+                        Cart <span id="cartCounter" class="cart-count">0</span>
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Cart Container -->
+    <div class="cart-wrapper">
+        <div class="container">
+            <h1 class="cart-title">Your Shopping Cart</h1>
+
+            <div id="emptyCartDisplay" class="empty-state" style="display:none;">
+                <div class="empty-icon">CART</div>
+                <h3 class="empty-title">Your cart is empty</h3>
+                <p class="empty-text">You haven't added any books yet. Start browsing!</p>
+                <a href="catalog.php" class="btn btn-primary">Browse Catalog</a>
+            </div>
+
+            <div id="cartContentDisplay" class="cart-content" style="display:none;">
+                <table class="cart-grid">
+                    <thead>
+                        <tr>
+                            <th>Book</th>
+                            <th>Title</th>
+                            <th>Price</th>
+                            <th>Quantity</th>
+                            <th>Subtotal</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cartTableContent"></tbody>
+                </table>
+
+                <div class="cart-summary">
+                    <div class="summary-line">
+                        <span>Total Items:</span>
+                        <strong id="totalItemCount">0</strong>
+                    </div>
+                    <div class="summary-line summary-total">
+                        <span>Grand Total:</span>
+                        <strong id="totalAmount">Rs. 0.00</strong>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="clear-btn" onclick="emptyCart()">Clear Cart</button>
+                    <a href="catalog.php" class="btn btn-primary" style="flex: 1; text-align: center; padding: 14px;">Continue Shopping</a>
+                    <button class="checkout-btn" onclick="completeCheckout()">Proceed to Checkout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-section">
+                    <h3>BookStore</h3>
+                    <p>Your trusted partner for academic and professional books.</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Quick Links</h4>
+                    <a href="catalog.php" class="footer-link">Browse Catalog</a>
+                    <a href="info.html" class="footer-link">About Us</a>
+                    <a href="login.html" class="footer-link">My Account</a>
+                </div>
+                <div class="footer-section">
+                    <h4>Contact</h4>
+                    <p>Email: support@bookstore.com</p>
+                    <p>Phone: +91 9876543210</p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>Copyright 2024 BookStore. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../scripts/main.js"></script>
+    <script>
+        function renderCartPage() {
+            const cartData = retrieveCartItems();
+            const emptyDisplay = document.getElementById('emptyCartDisplay');
+            const contentDisplay = document.getElementById('cartContentDisplay');
+            const tableContent = document.getElementById('cartTableContent');
+            
+            if (cartData.length === 0) {
+                emptyDisplay.style.display = 'block';
+                contentDisplay.style.display = 'none';
+                return;
+            }
+            
+            emptyDisplay.style.display = 'none';
+            contentDisplay.style.display = 'block';
+            
+            // Group items by ID
+            const groupedData = {};
+            cartData.forEach(item => {
+                if (!groupedData[item.id]) {
+                    groupedData[item.id] = {...item, qty: 0};
+                }
+                groupedData[item.id].qty += item.qty;
+            });
+            
+            // Render table
+            tableContent.innerHTML = '';
+            let totalCost = 0;
+            let totalCount = 0;
+            
+            Object.values(groupedData).forEach((item, index) => {
+                const subtotal = item.cost * item.qty;
+                totalCost += subtotal;
+                totalCount += item.qty;
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>
+                        <img src="${item.img}" alt="${item.name}" class="cart-image">
+                    </td>
+                    <td style="text-align: left; font-weight: 600;">${item.name}</td>
+                    <td>Rs. ${item.cost.toFixed(2)}</td>
+                    <td>
+                        <div class="qty-selector">
+                            <button class="qty-control" onclick="modifyQuantity(${index}, ${item.qty - 1})">-</button>
+                            <span class="qty-value">${item.qty}</span>
+                            <button class="qty-control" onclick="modifyQuantity(${index}, ${item.qty + 1})">+</button>
+                        </div>
+                    </td>
+                    <td><strong>Rs. ${subtotal.toFixed(2)}</strong></td>
+                    <td>
+                        <button class="remove-btn" onclick="deleteItemFromCart(${index})">Remove</button>
+                    </td>
+                `;
+                tableContent.appendChild(row);
+            });
+            
+            document.getElementById('totalItemCount').textContent = totalCount;
+            document.getElementById('totalAmount').textContent = 'Rs. ' + totalCost.toFixed(2);
+        }
+        
+        function completeCheckout() {
+            const cartData = retrieveCartItems();
+            if (cartData.length === 0) {
+                alert('Your cart is empty!');
+                return;
+            }
+            
+            if (confirm('Confirm your order? Total items: ' + cartData.length + '\n\nThank you for shopping with BookStore!')) {
+                localStorage.removeItem('bookstore_cart');
+                refreshCartCount();
+                renderCartPage();
+            }
+        }
+        
+        window.onload = renderCartPage;
+    </script>
+</body>
+</html>
